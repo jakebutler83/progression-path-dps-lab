@@ -1,7 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import parseProgressionImport from '@/lib/ProgressionImport';
 import { fetchShortlinkData, generateShortlink } from '@/utils';
-import { GlobalState } from '@/state';
+import RootStore from '@/state/RootStore';
 import { readFileSync } from 'fs';
 
 const fixture = () => ({
@@ -9,7 +9,7 @@ const fixture = () => ({
   character: {
     name: 'HP Shooter',
     skills: {
-      Attack: 75, Strength: 80, Defence: 70, Hitpoints: 77, Ranged: 76, Magic: 75, Prayer: 70, Mining: 64, Herblore: 65,
+      Attack: 75, Strength: 80, Defence: 70, Hitpoints: 77, Ranged: 76, Magic: 75, Prayer: 70, Mining: 64, Herblore: 65, Farming: 45,
     },
   },
   loadout: { slots: { weapon: { name: 'Abyssal whip', id: 4151 }, neck: { name: 'Amulet of glory(6)', id: 11978 }, shield: { name: 'Dragon defender', id: 12954 } } },
@@ -49,6 +49,14 @@ describe('Progression Path import boundary', () => {
     const input = fixture(); input.loadout.slots.weapon = { name: 'Fake abyssal whip ultimate', id: 999999 };
     const result = parseProgressionImport(JSON.stringify(input)); expect(result.player.equipment.weapon).toBeNull(); expect(result.unmatched).toEqual(['Fake abyssal whip ultimate']);
   });
+  test('new raid equipment and the November amulet import by exact IDs', () => {
+    for (const id of [34715, 34717, 34681, 34725, 34727]) {
+      const input = fixture(); input.loadout.slots.weapon = { id, name: 'Exact ID' };
+      const result = parseProgressionImport(JSON.stringify(input)); expect(result.player.equipment.weapon?.id).toBe(id); expect(result.unmatched).toEqual([]);
+    }
+    const input = fixture(); input.loadout.slots.neck = { id: 34762, name: 'Amulet of sight' };
+    expect(parseProgressionImport(JSON.stringify(input)).player.equipment.neck?.offensive.ranged).toBe(10);
+  });
   test('two-handed imports remove the shield', () => {
     const input = fixture(); input.loadout.slots.weapon = { name: 'Dragon 2h sword', id: 7158 };
     const result = parseProgressionImport(JSON.stringify(input)); expect(result.player.equipment.weapon?.isTwoHanded).toBe(true); expect(result.player.equipment.shield).toBeNull();
@@ -60,7 +68,7 @@ describe('Progression Path import boundary', () => {
     const result = parseProgressionImport(JSON.stringify(input)); expect(JSON.stringify(result)).not.toContain('never-import'); expect(Object.prototype).not.toHaveProperty('injected');
   });
   test('share links round-trip locally without making a network request', async () => {
-    const data = new GlobalState().asImportableData;
+    const data = new RootStore().snapshot;
     const id = await generateShortlink(data); expect(id.startsWith('pp1:')).toBe(true);
     expect(await fetchShortlinkData(id)).toEqual(data);
     await expect(fetchShortlinkData('old-wiki-id')).rejects.toThrow('Unrecognised');

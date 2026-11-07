@@ -15,13 +15,14 @@ import {
 import { sum } from 'd3-array';
 import equipment from '../../cdn/json/equipment.json';
 import generatedEquipmentAliases from './EquipmentAliases';
+import progressionEquipment from './ProgressionEquipment';
 
 export type EquipmentBonuses = Pick<Player, 'bonuses' | 'offensive' | 'defensive' | 'attackSpeed'>;
 
 /**
  * All available equipment that a player can equip.
  */
-export const availableEquipment = equipment as EquipmentPiece[];
+export const availableEquipment = [...equipment, ...progressionEquipment.filter((item) => !equipment.some((existing) => existing.id === item.id))] as EquipmentPiece[];
 
 export const noStatExceptions = [
   'Castle wars bracelet',
@@ -164,6 +165,7 @@ const ammoForRangedWeapons: { [weapon: number]: number[] } = {
   28869: [28872, 28878], // Hunters' sunlight crossbow
   29000: [28991], // Eclipse atlatl
   33245: commonAmmoCategories().bow_t60, // Nature's recurve
+  34681: [34684, 34690, 34696, 34702, 34708], // Ascension crossbows
 };
 
 export enum AmmoApplicability {
@@ -249,11 +251,13 @@ export const getCanonicalEquipment = (inputEq: PlayerEquipment) => {
 /**
  * Calculates the player's attack speed using current stance and equipment.
  */
-export const calculateAttackSpeed = (player: Player, monster: Monster): number => {
+export const calculateAttackSpeed = (player: Player, monster: Pick<Monster, 'id'>): number => {
   let attackSpeed = player.equipment.weapon?.speed || DEFAULT_ATTACK_SPEED;
 
   if (player.style.type === 'ranged' && player.style.stance === 'Rapid') {
     attackSpeed -= 1;
+  } else if (player.equipment.weapon?.name === 'Obligator' && player.style.name === 'Smash') {
+    attackSpeed = 3;
   } else if (CAST_STANCES.includes(player.style.stance)) {
     if (player.equipment.weapon?.name === 'Harmonised Nightmare staff'
       && player.spell?.spellbook === 'standard'
@@ -276,7 +280,7 @@ export const calculateAttackSpeed = (player: Player, monster: Monster): number =
   return Math.max(attackSpeed, 1);
 };
 
-export const calculateEquipmentBonusesFromGear = (player: Player, monster: Monster): EquipmentBonuses => {
+export const calculateEquipmentBonusesFromGear = (player: Player, monster: Pick<Monster, 'id'>): EquipmentBonuses => {
   const totals: EquipmentBonuses = {
     bonuses: {
       str: 0,
@@ -407,12 +411,12 @@ export const WEAPON_SPEC_COSTS: { [canonicalName: string]: number } = {
   'Purging staff': 25,
   'Rosewood blowpipe': 25,
 
-  'Dawnbringer': 30,
   'Dragon halberd': 30,
   'Crystal halberd': 30,
   'Burning claws': 35,
   'Arkan blade': 30,
 
+  'Dawnbringer': 35,
   'Magic longbow': 35,
   'Magic comp bow': 35,
 
@@ -442,6 +446,7 @@ export const WEAPON_SPEC_COSTS: { [canonicalName: string]: number } = {
   'Eye of Ayak': 50,
   'Crimson kisten': 50,
   'Sunspear': 50,
+  "Zorya's tome": 50,
 
   'Magic shortbow': 55,
   'Dark bow': 55,

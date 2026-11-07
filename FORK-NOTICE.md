@@ -4,7 +4,17 @@ An independent fork of Weird Gloop's OSRS Wiki DPS calculator, licensed under
 GNU GPL version 3. Not an official OSRS Wiki, Jagex or RuneLite product.
 
 Upstream: https://github.com/weirdgloop/osrs-dps-calc
-Pinned upstream revision: 89c3e25b344aea90d0189746e4b5f73dde0f0383
+Merged upstream revision: 498bd2ae666c83b0af3ac2265076ed237a27d1aa
+
+November 6, 2026 changes (local/unpublished until intentionally released):
+- Adopt upstream's new RootStore, worker lifecycle, combat mechanics and data.
+- Preserve same-site embedding, scoped companion imports, native dialog bounds,
+  content-sized layout, GPL attribution and local-only fragment sharing.
+- Import actual Farming levels; reject unknown targets before replacing a setup.
+- Advertise supported new-content imports through the bound frame handshake.
+- Add the verified Amulet of sight snapshot missing from upstream's generated data.
+- Add Archive combat and exact-item import regression tests. Zorya's tome follow-up
+  special-attack buffs remain an upstream limitation, not a claim of full support.
 
 Progression Path modifications dated October 11, 2026:
 - Combat-workbench layout, responsive theme, target shortcuts and live metrics.

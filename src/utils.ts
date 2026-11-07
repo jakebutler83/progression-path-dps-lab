@@ -1,9 +1,7 @@
 import axios from 'axios';
-import { StaticImageData } from 'next/image';
-import { PartialDeep } from 'type-fest';
-import merge from 'lodash.mergewith';
 import { PlayerSkills } from '@/types/Player';
-import { ImportableData } from '@/types/State';
+import type { ImportableData } from '@/state/RootStore';
+import { StaticImageData } from 'next/image';
 import Ancient from '@/public/img/potions/Ancient brew.png';
 import Attack from '@/public/img/potions/Attack.png';
 import Forgotten from '@/public/img/potions/Forgotten brew.png';
@@ -28,6 +26,8 @@ import SapphireGlacialis from '@/public/img/potions/Sapphire Glacialis.png';
 import Potion from '@/enums/Potion';
 import { EquipmentCategory } from '@/enums/EquipmentCategory';
 import { PlayerCombatStyle } from '@/types/PlayerCombatStyle';
+import { PartialDeep } from 'type-fest';
+import merge from 'lodash.mergewith';
 
 /**
  * Can be reused in a number of locations where we partially support a feature
@@ -112,6 +112,7 @@ export const fetchPlayerSkills = async (username: string) => {
     magic: skillData[7].level,
     mining: skillData[15].level,
     herblore: skillData[16].level,
+    farming: skillData[20].level,
   };
 };
 
@@ -149,7 +150,7 @@ export const calculateCombatLevel = (s: PlayerSkills) => {
 
 export const getWikiImage = (filename: string) => `https://oldschool.runescape.wiki/images/${filename.replaceAll(' ', '_')}?11111`;
 
-export const getCdnImage = (filename: string) => `${process.env.NEXT_PUBLIC_BASE_PATH || ''}/cdn/${filename}`;
+export const getCdnImage = (filename: string) => `https://tools.runescape.wiki/osrs-dps/cdn/${filename}`;
 
 export const isDevServer = () => process.env.NODE_ENV === 'development';
 
@@ -592,6 +593,15 @@ export const CombatStyleMap: { [k in EquipmentCategory]: { [k: string]: { image:
     Block: { image: '237' },
     Slash: { image: '238' },
   },
+  [EquipmentCategory.CHAIN_MACE]: {
+    'Thrust-Acc': { image: '266' },
+    'Thrust-Agg': { image: '267' },
+    Smash: { image: '256' },
+  },
+  [EquipmentCategory.POWERED_BOOK]: {
+    Accurate: { image: '263' },
+    Longrange: { image: '265' },
+  },
 };
 
 /**
@@ -681,6 +691,7 @@ export const getCombatStylesForCategory = (style: EquipmentCategory): PlayerComb
         { name: 'Fend', type: 'stab', stance: 'Defensive' },
       ];
       break;
+    case EquipmentCategory.POWERED_BOOK:
     case EquipmentCategory.POWERED_STAFF:
     case EquipmentCategory.POWERED_WAND:
       ret = [
@@ -811,6 +822,17 @@ export const getCombatStylesForCategory = (style: EquipmentCategory): PlayerComb
         { name: 'Block', type: 'slash', stance: 'Defensive' },
       ];
       break;
+    case EquipmentCategory.CHAIN_MACE:
+      ret = [
+        {
+          name: 'Thrust-Acc', displayNameOverride: 'Thrust', type: 'crush', stance: 'Accurate',
+        },
+        {
+          name: 'Thrust-Agg', displayNameOverride: 'Thrust', type: 'crush', stance: 'Aggressive',
+        },
+        { name: 'Smash', type: 'crush', stance: 'Aggressive' },
+      ];
+      break;
     default:
       ret = [];
       break;
@@ -821,4 +843,18 @@ export const getCombatStylesForCategory = (style: EquipmentCategory): PlayerComb
     { name: 'Spell', type: 'magic', stance: 'Manual Cast' },
   );
   return ret;
+};
+
+/**
+ * Returns true if the user is on macOS.
+ */
+export const isMac = typeof window !== 'undefined' && /Mac OS X/i.test(navigator.userAgent);
+
+export const getDefaultCombatStyle = (category: EquipmentCategory): PlayerCombatStyle => {
+  const styles = getCombatStylesForCategory(category);
+
+  // Default to rapid or aggressive if available, or the first available style if not
+  return styles.find((s) => s.stance === 'Rapid')
+    ?? styles.find((s) => s.stance === 'Aggressive')
+    ?? styles[0];
 };

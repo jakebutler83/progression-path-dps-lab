@@ -4,11 +4,11 @@ import { observer } from 'mobx-react-lite';
 import Modal from '@/app/components/generic/Modal';
 import LazyImage from '@/app/components/generic/LazyImage';
 import power from '@/public/img/misc/power.webp';
-import { useStore } from '@/state';
+import { useStore } from '@/state/RootStore';
 
 const Footer: React.FC = observer(() => {
   const store = useStore();
-  const { manualMode } = store.prefs;
+  const { manualMode } = store.preferences;
   const [manualIsOpen, setManualIsOpen] = useState(false);
   return (
     <div className="lab-footer">
@@ -55,7 +55,7 @@ const Footer: React.FC = observer(() => {
             className="underline"
             onClick={() => {
               if (manualMode) {
-                store.updatePreferences({ manualMode: false });
+                store.preferences.update({ manualMode: false });
               } else {
                 setManualIsOpen(true);
               }
@@ -97,7 +97,7 @@ const Footer: React.FC = observer(() => {
               type="button"
               className="btn text-sm"
               onClick={() => {
-                store.updatePreferences({ manualMode: true });
+                store.preferences.update({ manualMode: true });
                 setManualIsOpen(false);
               }}
             >

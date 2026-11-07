@@ -1,6 +1,7 @@
 // Progression Path modifications, 2026-10-11. GPL-3.0; see LICENSE.
 import React, { useState } from 'react';
-import { useStore } from '@/state';
+import { useStore } from '@/state/RootStore';
+import { availableMonsters } from '@/state/MonsterStore';
 import parseProgressionImport from '@/lib/ProgressionImport';
 
 const LabImport: React.FC = () => {
@@ -11,10 +12,11 @@ const LabImport: React.FC = () => {
   const load = (raw: string) => {
     try {
       const result = parseProgressionImport(raw);
-      store.updatePreferences({ manualMode: false });
-      store.updatePlayer(result.player);
-      const target = store.availableMonsters.find((m) => m.name.toLowerCase() === result.targetName.toLowerCase() && (m.name !== 'Vorkath' || m.version === 'Post-quest'));
-      if (target) store.updateMonster(target);
+      const target = availableMonsters.find((m) => m.name.toLowerCase() === result.targetName.toLowerCase() && (m.name !== 'Vorkath' || m.version === 'Post-quest'));
+      if (result.targetName && !target) throw new Error(`No exact calculator target for ${result.targetName}. Choose an individual monster before importing.`);
+      store.preferences.update({ manualMode: false });
+      store.loadouts.currentLoadout.update(result.player);
+      if (target) store.monster.select(target);
       setError(false);
       setMessage(`Imported ${result.name}'s base stats and selected bank setup. ${result.unmatched.length ? `Not matched (left empty): ${result.unmatched.join(', ')}. ` : ''}Choose your style, spell, prayers and boosts; confirm weapon charges. This replaces only the selected loadout.`);
     } catch (e) { setError(true); setMessage(e instanceof Error ? e.message : 'Could not read the setup.'); }

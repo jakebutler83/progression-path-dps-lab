@@ -1,6 +1,7 @@
 // Progression Path integration, 2026-10-11. GPL-3.0; see LICENSE.
 import React, { useEffect } from 'react';
-import { useStore } from '@/state';
+import { useStore } from '@/state/RootStore';
+import { availableMonsters } from '@/state/MonsterStore';
 import parseProgressionImport from '@/lib/ProgressionImport';
 
 const ProgressionBridge: React.FC = () => {
@@ -12,7 +13,7 @@ const ProgressionBridge: React.FC = () => {
     if (!channel || !/^[a-f0-9]{32}$/.test(channel)) return undefined;
     const origin = window.location.origin;
     let parentOrigin = '';
-    let pending: { id: string; loadout: number; timer: number } | null = null;
+    let pending: { id: string; loadout: string; timer: number } | null = null;
     let viewport: { top: number; height: number } | undefined;
     const status = (state: string, message: string) => window.dispatchEvent(new CustomEvent('pp-companion-import-status', { detail: { state, message, viewport } }));
     const finish = (state: string, message: string) => {
@@ -23,11 +24,11 @@ const ProgressionBridge: React.FC = () => {
     const send = (type: string, fields: Record<string, unknown> = {}) => {
       window.parent.postMessage({ type, channel, ...fields }, parentOrigin && parentOrigin !== 'null' ? parentOrigin : '*');
     };
-    const ready = () => send('pp-dps-ready');
+    const ready = () => send('pp-dps-ready', { capabilities: ['archive-v1', 'equipment-2026-11-06', 'farming-levels'] });
     const requestCharacter = () => {
       if (pending) return;
       const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('');
-      pending = { id, loadout: store.selectedLoadout, timer: window.setTimeout(() => finish('error', 'No response from Progression Path. Reload the calculator and retry. On iOS, synced-gear import needs the updated app build; the bank-setup controls above remain available.'), 15000) };
+      pending = { id, loadout: store.loadouts.selectedUuid, timer: window.setTimeout(() => finish('error', 'No response from Progression Path. Reload the calculator and retry. On iOS, synced-gear import needs the updated app build; the bank-setup controls above remain available.'), 15000) };
       status('loading', 'Loading your selected character’s latest synced gear…');
       send('pp-dps-request-character', { requestId: id });
     };
@@ -47,19 +48,20 @@ const ProgressionBridge: React.FC = () => {
         return;
       }
       if (event.data?.type !== 'pp-dps-import') return;
-      if (pending && pending.loadout !== store.selectedLoadout) {
+      if (pending && pending.loadout !== store.loadouts.selectedUuid) {
         finish('error', 'The selected comparison setup changed. Import again into the setup you want to replace.');
         return;
       }
       try {
         const result = parseProgressionImport(JSON.stringify(event.data.payload));
-        store.updatePreferences({ manualMode: false });
-        store.updatePlayer(result.player);
-        const target = store.availableMonsters.find((m) => m.name.toLowerCase() === result.targetName.toLowerCase() && (m.name !== 'Vorkath' || m.version === 'Post-quest'));
-        if (target) store.updateMonster(target);
+        const target = availableMonsters.find((m) => m.name.toLowerCase() === result.targetName.toLowerCase() && (m.name !== 'Vorkath' || m.version === 'Post-quest'));
+        if (result.targetName && !target) throw new Error(`No exact calculator target for ${result.targetName}. Choose an individual monster in Progression Path before importing; your comparison has not been replaced.`);
+        store.preferences.update({ manualMode: false });
+        store.loadouts.currentLoadout.update(result.player);
+        if (target) store.monster.select(target);
         const stamp = new Date(result.snapshotUpdatedAt);
         const freshness = result.sourceLabel === 'last synced worn gear' ? ` Snapshot: ${Number.isFinite(stamp.valueOf()) ? stamp.toLocaleString() : 'time unavailable'}.` : '';
-        const message = `Loaded ${result.name}'s ${result.sourceLabel} and base levels.${freshness}${result.unmatched.length ? ` Unmatched items left empty: ${result.unmatched.join(', ')}.` : ''} Check spells, charges, prayers and boosts below.`;
+        const message = `Loaded ${result.name}'s ${result.sourceLabel} and base levels.${freshness}${result.unmatched.length ? ` Unmatched items left empty: ${result.unmatched.join(', ')}.` : ''} Check the exact monster variant/phase, spells, charges, task bonus, prayers and boosts below. This is not an automatic best-in-slot proof.`;
         finish('success', message);
         send('pp-dps-imported', { message });
       } catch (error) {

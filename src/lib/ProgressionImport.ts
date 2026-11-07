@@ -1,12 +1,12 @@
 // Progression Path modifications, 2026-10-11. GPL-3.0; see LICENSE.
 import { availableEquipment, getCanonicalItemId } from '@/lib/Equipment';
-import { generateEmptyPlayer } from '@/state';
+import { createEmptyPlayer } from '@/state/PlayerStore';
 import { PlayerEquipment, PlayerSkills } from '@/types/Player';
 import { getCombatStylesForCategory } from '@/utils';
 import { EquipmentCategory } from '@/enums/EquipmentCategory';
 
 const skills: Record<keyof PlayerSkills, string> = {
-  atk: 'Attack', def: 'Defence', hp: 'Hitpoints', magic: 'Magic', prayer: 'Prayer', ranged: 'Ranged', str: 'Strength', mining: 'Mining', herblore: 'Herblore',
+  atk: 'Attack', def: 'Defence', hp: 'Hitpoints', magic: 'Magic', prayer: 'Prayer', ranged: 'Ranged', str: 'Strength', mining: 'Mining', herblore: 'Herblore', farming: 'Farming',
 };
 const normalize = (name: string) => name.toLowerCase().replace(/[’]/g, "'").replace(/\s*\(/g, '(').trim();
 const object = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {});
@@ -22,7 +22,7 @@ export default function parseProgressionImport(text: string) {
   const name = typeof character.name === 'string' ? character.name.slice(0, 30) : 'Adventurer';
   const source = object(input.source);
   const worn = source.kind === 'runelite-snapshot-worn';
-  const player = generateEmptyPlayer(`${name} · ${worn ? 'synced gear' : 'bank setup'}`);
+  const player = createEmptyPlayer(`${name} · ${worn ? 'synced gear' : 'bank setup'}`);
   // The upstream manual template enables these. An account export does not
   // prove either condition, so imported setups must start without the bonuses.
   player.buffs.onSlayerTask = false;

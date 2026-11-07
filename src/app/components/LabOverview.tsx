@@ -1,14 +1,16 @@
 // Progression Path modifications, 2026-10-11. GPL-3.0; see LICENSE.
 import React from 'react';
 import { observer } from 'mobx-react-lite';
-import { useStore } from '@/state';
+import { useStore } from '@/state/RootStore';
+import { availableMonsters } from '@/state/MonsterStore';
 import { getCdnImage } from '@/utils';
 
 const LabOverview: React.FC = observer(() => {
   const store = useStore();
-  const result = store.calc.loadouts[store.selectedLoadout];
+  const status = store.calc.results.get(store.loadouts.selectedUuid)?.basic;
+  const result = status?.status === 'success' ? status.value : undefined;
   const number = (value: number | undefined, places = 2) => (Number.isFinite(value) ? value!.toFixed(places) : '—');
-  const boss = store.monster;
+  const boss = store.monster.snapshot;
   return (
     <>
       <section className="lab-hero" aria-labelledby="lab-title">
@@ -45,7 +47,7 @@ const LabOverview: React.FC = observer(() => {
         <article className="lab-metric-dps">
           <small>DAMAGE / SECOND</small>
           <strong data-lab-metric="dps">{number(result?.dps)}</strong>
-          <span>{store.player.name}</span>
+          <span>{store.loadouts.currentLoadout.name}</span>
         </article>
         <article>
           <small>HIT CHANCE</small>
@@ -69,7 +71,7 @@ const LabOverview: React.FC = observer(() => {
       </div>
       <div className="lab-quick-targets">
         <span className="lab-eyebrow">CHOOSE YOUR FIGHT</span>
-        {['King Black Dragon', 'Vorkath', 'Zulrah', 'General Graardor', 'Abyssal demon'].map((name) => <button key={name} type="button" aria-pressed={boss.name === name} onClick={() => { const monster = store.availableMonsters.find((m) => m.name === name && (name !== 'Vorkath' || m.version === 'Post-quest')); if (monster) store.updateMonster(monster); }}>{name}</button>)}
+        {['King Black Dragon', 'Vorkath', 'Zulrah', 'General Graardor', 'Abyssal demon'].map((name) => <button key={name} type="button" aria-pressed={boss.name === name} onClick={() => { const monster = availableMonsters.find((m) => m.name === name && (name !== 'Vorkath' || m.version === 'Post-quest')); if (monster) store.monster.select(monster); }}>{name}</button>)}
       </div>
     </>
   );

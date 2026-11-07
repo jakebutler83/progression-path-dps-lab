@@ -17,6 +17,7 @@ export enum EquipmentCategory {
   CLAW = 'Claw',
   CROSSBOW = 'Crossbow',
   DAGGER = 'Dagger',
+  CHAIN_MACE = 'Extending Chain Mace',
   FLAIL = 'Flail',
   GUN = 'Gun',
   MULTI_MELEE = 'Multi-Melee',
@@ -24,6 +25,7 @@ export enum EquipmentCategory {
   PICKAXE = 'Pickaxe',
   POLEARM = 'Polearm',
   POLESTAFF = 'Polestaff',
+  POWERED_BOOK = 'Powered Book',
   POWERED_STAFF = 'Powered Staff',
   POWERED_WAND = 'Powered Wand',
   SALAMANDER = 'Salamander',
@@ -41,6 +43,7 @@ export enum EquipmentCategory {
 export const MAGIC_WEAPONS = [
   EquipmentCategory.STAFF,
   EquipmentCategory.POWERED_WAND,
+  EquipmentCategory.POWERED_BOOK,
   EquipmentCategory.POWERED_STAFF,
   EquipmentCategory.BLADED_STAFF,
   EquipmentCategory.POLESTAFF,
