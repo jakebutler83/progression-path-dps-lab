@@ -1,9 +1,26 @@
 import { describe, expect, test } from '@jest/globals';
 import { ammoApplicability, AmmoApplicability, availableEquipment } from '@/lib/Equipment';
 import PlayerVsNPCCalc from '@/lib/PlayerVsNPCCalc';
+import { getDefenceFloor } from '@/lib/scaling/DefenceReduction';
 import { getTestMonster, getTestPlayer, findEquipmentById } from '../utils/TestUtils';
 
 describe('Archive upgrade regressions', () => {
+  test('November 11 Guardian and Xarth defences are used by the calculator', () => {
+    const flying = getTestMonster('Archive Guardian', 'Flying');
+    const grounded = getTestMonster('Archive Guardian', 'Grounded');
+    const xarth = getTestMonster('Xarth', '');
+    expect(flying.defensive.light).toBe(55);
+    expect(grounded.defensive.magic).toBe(50);
+    expect(grounded.weakness).toEqual({ element: 'fire', severity: 80 });
+    expect(xarth.defensive.stab).toBe(60);
+  });
+  test('Dagonhai defence drains reach zero, without removing other Archive floors', () => {
+    expect(getDefenceFloor(getTestMonster("Dagon'hai Elder", ''))).toBe(0);
+    expect(getDefenceFloor(getTestMonster("Dagon'hai Monk", 'Book'))).toBe(0);
+    expect(getDefenceFloor(getTestMonster("Dagon'hai Monk", 'Staff'))).toBe(0);
+    const guardian = getTestMonster('Archive Guardian', 'Grounded');
+    expect(getDefenceFloor(guardian)).toBe(Math.trunc(guardian.skills.def * 0.6));
+  });
   test('charged/uncharged Obligator and Smash never share passive damage', () => {
     const monster = getTestMonster('Ocellus', 'Phase 3');
     const calc = (id:number, name:string) => new PlayerVsNPCCalc(getTestPlayer(monster, {
