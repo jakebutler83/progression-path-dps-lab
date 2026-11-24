@@ -1,10 +1,50 @@
-import { describe, expect, test } from '@jest/globals';
+import {
+  describe, expect, test, jest,
+} from '@jest/globals';
 import { ammoApplicability, AmmoApplicability, availableEquipment } from '@/lib/Equipment';
 import PlayerVsNPCCalc from '@/lib/PlayerVsNPCCalc';
 import { getDefenceFloor } from '@/lib/scaling/DefenceReduction';
+import applyMonsterPhases from '@/lib/scaling/Phases';
+import { spellByName } from '@/types/Spell';
 import { getTestMonster, getTestPlayer, findEquipmentById } from '../utils/TestUtils';
 
 describe('Archive upgrade regressions', () => {
+  test('stunned Bork guarantees all melee styles, not ranged accuracy', () => {
+    const monster = getTestMonster('Bork', '', { inputs: { phase: 'Stunned' } });
+    for (const type of ['stab', 'slash', 'crush'] as const) {
+      const player = getTestPlayer(monster, { style: { name: 'Accurate', type, stance: 'Accurate' } });
+      expect(new PlayerVsNPCCalc(player, monster).getHitChance()).toBe(1);
+    }
+    const ranged = getTestPlayer(monster, {
+      equipment: { weapon: findEquipmentById(841), ammo: findEquipmentById(882) },
+      style: { name: 'Accurate', type: 'ranged', stance: 'Accurate' },
+    });
+    expect(new PlayerVsNPCCalc(ranged, monster).getHitChance()).toBeLessThan(1);
+  });
+  test('Ocellus Untethered and final phase have distinct defensive states', () => {
+    const monster = getTestMonster('Ocellus', 'Phase 3');
+    const phase = (name: string) => applyMonsterPhases({ ...monster, inputs: { ...monster.inputs, phase: name } });
+    expect(phase('Phase 3').defensive).toEqual(monster.defensive);
+    expect(phase('Phase 3 Untethered').defensive.magic).toBe(100);
+    expect(phase('Phase 3 Untethered').skills.def).toBe(monster.skills.def);
+    expect(phase('Phase 4 Standard').skills.def).toBe(166);
+  });
+  test('Xarth corpse freeze threshold clamps at zero and one with an exact intermediate roll', () => {
+    const monster = getTestMonster('Corpse (Xarth)', 'Normal');
+    const player = getTestPlayer(monster, {
+      skills: { magic: 99 },
+      spell: spellByName('Ice Barrage'),
+      equipment: { weapon: findEquipmentById(4675) },
+      style: { name: 'Autocast', type: 'magic', stance: 'Autocast' },
+    });
+    const min = (99 + 9) * 64;
+    const max = (99 + 9) * (75 + 64);
+    for (const [roll, accuracy] of [[min - 1, 0], [min, 1 / (max - min)], [max, 1]]) {
+      const calc = new PlayerVsNPCCalc(player, monster);
+      jest.spyOn(calc, 'getMaxAttackRoll').mockReturnValue(roll);
+      expect(calc.getHitChance()).toBeCloseTo(accuracy, 12);
+    }
+  });
   test('November 11 Guardian and Xarth defences are used by the calculator', () => {
     const flying = getTestMonster('Archive Guardian', 'Flying');
     const grounded = getTestMonster('Archive Guardian', 'Grounded');

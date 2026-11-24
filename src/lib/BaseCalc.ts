@@ -10,6 +10,7 @@ import {
   DREADNOTH_JELLY_ID,
   ICE_DEMON_IDS,
   IMMUNE_TO_BURN_DAMAGE_NPC_IDS,
+  XARTH_CORPSE_ID,
   YAMA_IDS,
   YAMA_VOID_FLARE_IDS,
 } from '@/lib/constants';
@@ -21,7 +22,7 @@ import { getCombatStylesForCategory, isDefined } from '@/utils';
 import { EquipmentCategory } from '@/enums/EquipmentCategory';
 import { getRangedDamageType } from '@/types/PlayerCombatStyle';
 import { AttackDistribution, HitDistribution } from '@/lib/HitDist';
-import { Spellement } from '@/types/Spell';
+import { isFreezeSpell, Spellement } from '@/types/Spell';
 
 export interface CalcOpts {
   loadoutName?: string,
@@ -426,7 +427,7 @@ export default class BaseCalc {
    * @see https://oldschool.runescape.wiki/w/Karil_the_Tainted%27s_equipment
    */
   protected isWearingKarils(): boolean {
-    return this.wearingAll(["Karil's coif", "Karil's leathertop", "Karil's leatherskirt", "Karil's crossbow", 'Amulet of the damned']);
+    return this.wearingAll(["Karil's coif", "Karil's leathertop", "Karil's leatherskirt", "Karil's crossbow", 'Amulet of the Damned']);
   }
 
   /**
@@ -456,13 +457,7 @@ export default class BaseCalc {
    */
 
   protected isWearingSilverWeapon(): boolean {
-    if (this.player.style.type === 'ranged' && this.wearing([
-      'Silver bolts#Unpoisoned',
-      'Silver bolts#Poison',
-      'Silver bolts#Poison+',
-      'Silver bolts#Poison++',
-      'Blisterwood stake',
-    ])) {
+    if (this.player.style.type === 'ranged' && this.wearing(['Silver bolts', 'Blisterwood stake'])) {
       return true;
     }
 
@@ -726,6 +721,12 @@ export default class BaseCalc {
       && this.isUsingMeleeStyle();
   }
 
+  protected isUsingFreeze(): boolean {
+    return this.player.style.type === 'magic'
+      && (isFreezeSpell(this.player.spell)
+      || (this.monster.id === XARTH_CORPSE_ID && this.getSpellement() === 'water'));
+  }
+
   protected addIssue(type: UserIssueType, message: string) {
     this.userIssues.push({ type, message });
   }
@@ -830,7 +831,7 @@ export default class BaseCalc {
       (spellName === 'Iban Blast' && !this.wearing(['Iban\'s staff', 'Iban\'s staff (u)']))
       || (spellName === 'Saradomin Strike' && !this.wearing(['Saradomin staff', 'Staff of Light']))
       || (spellName === 'Claws of Guthix' && !this.wearing(['Guthix staff', 'Void knight mace', 'Staff of Balance']))
-      || (spellName === 'Flames of Zamarok' && !this.wearing(['Zamorak staff', 'Staff of the Dead', 'Toxic Staff of the Dead', 'Thammaron\'s sceptre (a)', 'Accursed sceptre (a)']))
+      || (spellName === 'Flames of Zamorak' && !this.wearing(['Zamorak staff', 'Staff of the Dead', 'Toxic Staff of the Dead', 'Thammaron\'s sceptre (a)', 'Accursed sceptre (a)']))
       || (spellName === 'Magic Dart' && !this.wearing(['Slayer\'s staff', 'Slayer\'s staff (e)', 'Staff of the Dead', 'Toxic Staff of the Dead', 'Staff of Light', 'Staff of Balance']))
     ) {
       this.player = {
